@@ -1,0 +1,11 @@
+extends = ["conventional"]
+defaultIgnores = false
+
+[parser]
+header_pattern = '^(?P<type>\w+)(?:\((?P<scope>[^()]+)\))?(?P<breaking>!)?: (?P<subject>\S.*)$'
+
+[rules.body-leading-blank]
+level = 2
+
+[rules.footer-leading-blank]
+level = 2

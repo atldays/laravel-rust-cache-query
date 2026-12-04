@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=.githooks/common.sh
+source "$(dirname "$0")/common.sh"
+hook_init
+
+while read -r local_ref local_oid _remote_ref _remote_oid; do
+    # Deleted refs and tags that do not point to a commit have no code to check.
+    if ! commit=$(git rev-parse --verify --quiet "$local_oid^{commit}"); then
+        continue
+    fi
+
+    # A branch and a tag can point to the same commit in one push.
+    if [[ -d "$hook_tmp/$commit" ]]; then
+        continue
+    fi
+
+    printf 'pre-push: checking %s at %.12s\n' "$local_ref" "$commit"
+    checkout_snapshot "$commit"
+
+    cargo_in_snapshot format --check
+    cargo_in_snapshot build --locked --all-features --all-targets
+    cargo_in_snapshot test --locked --all-features
+    cargo_in_snapshot test --locked --manifest-path tools/format/Cargo.toml
+
+    if [[ -n "${QC_PROBE_PG_URL:-}" || -n "${QC_PROBE_REDIS_URL:-}" ]]; then
+        if [[ -z "${QC_PROBE_PG_URL:-}" || -z "${QC_PROBE_REDIS_URL:-}" ]]; then
+            printf '%s\n' 'pre-push: set both QC_PROBE_PG_URL and QC_PROBE_REDIS_URL for the service test.' >&2
+            exit 1
+        fi
+        cargo_in_snapshot test --locked --all-features --test postgres_redis -- --ignored
+    fi
+done

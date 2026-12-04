@@ -28,7 +28,7 @@ fn run() -> io::Result<()> {
         _ => return Err(io::Error::other("usage: cargo format [--check]")),
     };
 
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = env::current_dir()?;
 
     rustfmt(&root, "Cargo.toml", check)?;
     rustfmt(&root, FORMAT_MANIFEST, check)?;

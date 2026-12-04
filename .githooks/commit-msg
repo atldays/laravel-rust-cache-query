@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+root=$(git rev-parse --show-toplevel)
+validator="$root/target/git-hooks/bin/cargo-commitlint"
+
+if [ ! -x "$validator" ] && [ -x "$validator.exe" ]; then
+    validator="$validator.exe"
+fi
+
+if [ ! -x "$validator" ]; then
+    printf '%s\n' 'commit-msg: install the Rust commitlint from the repository root.' \
+        "COMMITLINT_NO_INSTALL=1 cargo install --locked --version '=2.1.0' --root target/git-hooks cargo-commitlint" >&2
+    exit 1
+fi
+
+message=$(git stripspace < "$1")
+if [ -z "$message" ]; then
+    printf '%s\n' 'commit-msg: the commit message is empty.' >&2
+    exit 1
+fi
+
+printf '%s\n' "$message" | "$validator" --config "$root/.githooks/commitlint.toml" check --strict --quiet

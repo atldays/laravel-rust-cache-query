@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# shellcheck source=.githooks/common.sh
+source "$(dirname "$0")/common.sh"
+hook_init
+
+index_tree=$(git write-tree)
+git diff --cached --ita-invisible-in-index --name-only --diff-filter=ACMR -z -- '*.rs' > "$hook_tmp/staged-rust"
+checkout_snapshot "$index_tree"
+
+cargo_in_snapshot format
+
+if [[ -s "$hook_tmp/staged-rust" ]]; then
+    snapshot_git add --pathspec-from-file="$hook_tmp/staged-rust" --pathspec-file-nul
+fi
+
+if ! snapshot_git diff --quiet; then
+    printf '%s\n' 'pre-commit: formatting also changed Rust files outside this commit.' \
+        'Run cargo format and stage the files you want to include.' >&2
+    snapshot_git diff --name-only >&2
+    exit 1
+fi
+
+snapshot_git diff --cached --no-ext-diff --no-textconv --binary "$index_tree" > "$hook_tmp/index.patch"
+if [[ ! -s "$hook_tmp/index.patch" ]]; then
+    exit 0
+fi
+
+snapshot_git diff --cached --name-only -z "$index_tree" > "$hook_tmp/formatted-paths"
+while IFS= read -r -d '' path; do
+    if git --literal-pathspecs diff --quiet -- "$path"; then
+        snapshot_git diff --cached --no-ext-diff --no-textconv --binary "$index_tree" -- "$path"
+    else
+        printf 'pre-commit: preserving unstaged edits in %s; only staged content will be formatted.\n' "$path" >&2
+    fi
+done < "$hook_tmp/formatted-paths" > "$hook_tmp/worktree.patch"
+
+if [[ "$(git write-tree)" != "$index_tree" ]]; then
+    printf '%s\n' 'pre-commit: the staged snapshot changed during formatting. Retry the commit.' >&2
+    exit 1
+fi
+
+if [[ -s "$hook_tmp/worktree.patch" ]]; then
+    git apply --check "$hook_tmp/worktree.patch"
+fi
+git apply --cached "$hook_tmp/index.patch"
+if [[ -s "$hook_tmp/worktree.patch" ]]; then
+    git apply "$hook_tmp/worktree.patch"
+fi
+printf '%s\n' 'pre-commit: formatted staged Rust files.'
