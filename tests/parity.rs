@@ -572,6 +572,39 @@ async fn registered_database_connections_have_separate_keys() -> laravel::Result
 }
 
 #[tokio::test]
+async fn cached_relations_inherit_root_options_and_can_override_ttl() -> laravel::Result<()> {
+    app()
+        .scope(async || {
+            seed().await?;
+
+            let authors = Author::query()
+                .filter(Author::id.eq(1))
+                .cache_for(60)
+                .with_cached(Author::posts);
+
+            assert_eq!(authors.first_or_fail().await?.posts.len(), 2);
+
+            let reads = selects();
+
+            assert_eq!(authors.first_or_fail().await?.posts.len(), 2);
+            assert_eq!(reads.load(Ordering::SeqCst), 0);
+
+            let authors_with_uncached_posts = Author::query()
+                .filter(Author::id.eq(1))
+                .cache_for(60)
+                .with_cached_using(Author::posts, |posts| posts.cache_for(Duration::ZERO));
+
+            let author = authors_with_uncached_posts.first_or_fail().await?;
+
+            assert_eq!(author.posts.len(), 2);
+            assert_eq!(reads.load(Ordering::SeqCst), 1);
+
+            Ok(())
+        })
+        .await
+}
+
+#[tokio::test]
 async fn relation_options_are_independent_for_each_morph_type() -> laravel::Result<()> {
     app().scope(async || {
         seed().await?;
@@ -601,7 +634,7 @@ async fn relation_options_are_independent_for_each_morph_type() -> laravel::Resu
         assert_eq!(reads.load(Ordering::SeqCst), 1);
 
         let authors = Author::query().order_by(Author::id).cache_for(60)
-            .with_cached(Author::posts, |query| query.query(|builder| builder.order_by(Post::id)));
+            .with_cached_using(Author::posts, |query| query.query(|builder| builder.order_by(Post::id)));
 
         let rows = authors.get().await?;
 
@@ -815,7 +848,7 @@ async fn polymorphic_pivot_writes_refresh_related_queries() -> laravel::Result<(
             let with_tags = Post::query()
                 .filter(Post::id.eq(1))
                 .cache_for(60)
-                .with_cached(Post::tags, |query| {
+                .with_cached_using(Post::tags, |query| {
                     query.query(|query| query.order_by(Tag::id))
                 });
 

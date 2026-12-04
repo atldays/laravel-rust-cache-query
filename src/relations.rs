@@ -96,9 +96,19 @@ where
 }
 
 impl<P: QueryCacheable> CachedQuery<P> {
-    /// Load and cache the given relation with independent options for its reads.
+    /// Load and cache the given relation using the root query's cache options.
     /// Eager reads of typed join rows use the native loader to retain their pivot data.
-    pub fn with_cached<R, F>(mut self, relation: R, configure: F) -> Self
+    pub fn with_cached<R>(self, relation: R) -> Self
+    where
+        R: Relation<P>,
+        R::Related: QueryCacheable,
+    {
+        self.with_cached_using(relation, std::convert::identity)
+    }
+
+    /// Customize the relation query or override its inherited cache options.
+    /// Eager reads of typed join rows use the native loader to retain their pivot data.
+    pub fn with_cached_using<R, F>(mut self, relation: R, configure: F) -> Self
     where
         R: Relation<P>,
         R::Related: QueryCacheable,

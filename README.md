@@ -187,6 +187,7 @@ with the same lifetime, tags, and lock options.
 Add relationship loaders after configuring the cache. `with()` loads
 relationships through Laravel on both a root hit and a miss.
 `with_cached()` caches related reads separately and inherits the root query's
+cache options. Use `with_cached_using()` to add relation filters or override its
 cache options. Cold reads of an ordinary relation run one related query per
 parent. Eager reads of typed join rows use Laravel's loader to retain pivot
 fields.
@@ -196,7 +197,13 @@ use laravel_cache_query::{CacheOptions, CacheQuery, RelationCacheExt};
 
 let authors = Author::query()
     .cache_for(60)
-    .with_cached(Author::posts, |posts| posts.cache_for(300))
+    .with_cached(Author::posts)
+    .get()
+    .await?;
+
+let authors = Author::query()
+    .cache_for(60)
+    .with_cached_using(Author::posts, |posts| posts.cache_for(300))
     .get()
     .await?;
 
@@ -241,11 +248,12 @@ queries with a row lock or a forced writer route, and queries using a read
 replica or a standalone connection handle go directly to the database.
 Model and row types must round-trip the cached fields through Serde.
 
-Attach relationship loaders through the cached query's `with()` and
-`with_cached()` methods. Laravel 0.2.0 keeps the native builder's eager
-loading configuration private. The adapter reads private execution settings
-through the builder's debug representation and uses an after-commit probe
-to detect transactions. Recheck these behaviors when upgrading Laravel Rust.
+Attach relationship loaders through the cached query's `with()`,
+`with_cached()`, or `with_cached_using()` methods. Laravel 0.2.0 keeps the
+native builder's eager loading configuration private. The adapter reads private
+execution settings through the builder's debug representation and uses an
+after-commit probe to detect transactions. Recheck these behaviors when
+upgrading Laravel Rust.
 
 ## License
 
