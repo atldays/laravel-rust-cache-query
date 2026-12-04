@@ -1,0 +1,2 @@
+[alias]
+format = ["run", "--quiet", "--locked", "--manifest-path", "tools/format/Cargo.toml", "--"]

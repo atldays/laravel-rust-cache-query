@@ -1,0 +1,115 @@
+#![cfg(all(feature = "database-postgres", feature = "redis"))]
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+use laravel::Application;
+use laravel::config::database::ConnectionConfig;
+use laravel::db::{self, col};
+use laravel::numeric::Decimal;
+use laravel_cache_query::{CacheLockOptions, CacheQuery};
+
+#[tokio::test]
+#[ignore = "requires disposable PostgreSQL and Redis services"]
+async fn redis_lock_coalesces_sql_and_postgres_locks_bypass_cache() -> laravel::Result<()> {
+    let postgres = std::env::var("QC_PROBE_PG_URL").expect("set QC_PROBE_PG_URL");
+    let redis = std::env::var("QC_PROBE_REDIS_URL").expect("set QC_PROBE_REDIS_URL");
+
+    let app = Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_envs([("REDIS_URL", redis.as_str()), ("CACHE_STORE", "redis")])
+        .with_config(move |config, _| {
+            config.database.default = "primary".into();
+
+            config
+                .database
+                .add_connection("primary", ConnectionConfig::new(postgres.clone()));
+
+            config
+                .database
+                .add_connection("locker", ConnectionConfig::new(postgres));
+        })
+        .create();
+
+    app.scope(async || {
+        db::query!("create table metrics (id bigint primary key, amount numeric(30, 8), active boolean)")
+            .statement().await?;
+
+        db::query!("insert into metrics values (1, 12345678901234567890.12345678, false), (2, 0.00000001, true)")
+            .insert().await?;
+
+        let records = db::table("metrics").order_by("id").cache_for(60).cache_tags(["metrics"]);
+        let first = records.clone().query(|query| query.filter(col("id").eq(1)));
+
+        for _ in 0..2 {
+            let amount = first.value::<Decimal>("amount").await?.unwrap();
+
+            assert_eq!(amount, "12345678901234567890.12345678".parse::<Decimal>().unwrap());
+            assert_eq!(first.sum::<Decimal>("amount").await?, Some(amount));
+            assert_eq!(first.pluck::<bool>("active").await?, [false]);
+        }
+
+        let reads = Arc::new(AtomicUsize::new(0));
+        let captured = reads.clone();
+
+        db::listen(move |query| {
+            if query.sql.contains("pg_sleep(") {
+                captured.fetch_add(1, Ordering::SeqCst);
+            }
+        });
+
+        let slow = db::table("metrics")
+            .select(["id"])
+            .order_by("id")
+            .filter(db::raw!("(select 1 from pg_sleep(0.2)) = 1"))
+            .cache_for(60)
+            .cache_tags(["metrics"])
+            .cache_lock(CacheLockOptions { lease: Duration::from_secs(10), wait: Duration::from_secs(5) });
+
+        let (a, b) = tokio::join!(slow.get::<i64>(), slow.get::<i64>());
+
+        assert_eq!((a?, b?), (vec![1, 2], vec![1, 2]));
+        assert_eq!(reads.load(Ordering::SeqCst), 1);
+        slow.flush_query_cache().await?;
+        assert_eq!(slow.get::<i64>().await?, [1, 2]);
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
+
+        let locked = db::table("metrics").select(["id"]).order_by("id").skip_locked().cache_for(60);
+
+        assert_eq!(locked.get::<i64>().await?, [1, 2]);
+
+        let holder_app = app.clone();
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = tokio::sync::oneshot::channel();
+
+        let holder = tokio::spawn(async move {
+            holder_app.scope(async || {
+                db::connection("locker")?.transaction(async |tx| {
+                    db::query!(tx, "select id from metrics where id = 1 for update").select_as::<i64>().await?;
+                    ready_tx.send(()).expect("reader is waiting");
+                    release_rx.await.expect("reader will release");
+
+                    Ok(())
+                }).await
+            }).await
+        });
+
+        tokio::time::timeout(Duration::from_secs(5), ready_rx).await
+            .expect("lock acquired").expect("locker alive");
+
+        let filtered = locked.get::<i64>().await;
+
+        release_tx.send(()).expect("locker still active");
+        holder.await.expect("locker completes")?;
+        assert_eq!(filtered?, [2]);
+
+        let invalid_aggregate = db::table("metrics").lock_for_update().cache_for(60);
+        let native = db::table("metrics").lock_for_update().sum::<Decimal>("amount").await;
+        let cached = invalid_aggregate.sum::<Decimal>("amount").await;
+
+        assert_eq!(native.is_ok(), cached.is_ok());
+
+        Ok(())
+    }).await
+}

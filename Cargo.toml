@@ -1,0 +1,42 @@
+[package]
+name = "laravel-rust-cache-query"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "Opt-in query result caching for Laravel Rust with tags, invalidation, and cache locks"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/atldays/laravel-rust-cache-query"
+documentation = "https://docs.rs/laravel-rust-cache-query"
+keywords = ["laravel", "query-cache", "caching", "sql", "redis"]
+categories = ["caching", "database"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lib]
+name = "laravel_cache_query"
+
+[features]
+default = ["database-sqlite"]
+database-sqlite = ["laravel/database-sqlite"]
+database-postgres = ["laravel/database-postgres"]
+database-mysql = ["laravel/database-mysql"]
+redis = ["laravel/redis"]
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "=0.2.0", default-features = false }
+laravel_database = { package = "laravel-rust-database", version = "=0.2.0", default-features = false }
+futures-util = "0.3"
+uuid = { version = "1", features = ["v4"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+
+[[example]]
+name = "post_query"
+test = true
+required-features = ["database-sqlite"]
