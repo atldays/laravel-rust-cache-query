@@ -4,7 +4,7 @@
 [![Total Downloads](https://img.shields.io/crates/d/laravel-rust-cache-query.svg?style=for-the-badge&color=blue)](https://crates.io/crates/laravel-rust-cache-query)
 [![API Documentation](https://img.shields.io/docsrs/laravel-rust-cache-query.svg?style=for-the-badge&label=docs.rs)](https://docs.rs/laravel-rust-cache-query)
 [![CI Pending](https://img.shields.io/badge/CI-pending-lightgrey.svg?style=for-the-badge)](https://github.com/atldays/laravel-rust-cache-query/actions)
-[![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+[![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE.md)
 
 Cache the results of Laravel Rust model and table queries with `cache_for()`.
 Each query can set its lifetime, choose a Laravel cache store, and invalidate
@@ -247,28 +247,6 @@ loading configuration private. The adapter reads private execution settings
 through the builder's debug representation and uses an after-commit probe
 to detect transactions. Recheck these behaviors when upgrading Laravel Rust.
 
-## Contributing
-
-Run the formatter and test suite from the repository root.
-
-```sh
-cargo format --check
-cargo test --locked --all-features
-cargo run --locked --example post_query
-```
-
-Use `cargo format` to apply rustfmt and the repository's spacing rules. The
-example counts SQL reads across an uncached read, a cache fill, a warm read,
-and a bypass.
-
-Use disposable services for the PostgreSQL and Redis integration test.
-
-```sh
-QC_PROBE_PG_URL=postgres://postgres:postgres@127.0.0.1:5432/postgres \
-  QC_PROBE_REDIS_URL=redis://127.0.0.1:6379/ \
-  cargo test --locked --features database-postgres,redis --test postgres_redis -- --ignored
-```
-
 ## License
 
-Released under the [MIT license](LICENSE).
+Released under the [MIT license](LICENSE.md).
