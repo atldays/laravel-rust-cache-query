@@ -1,0 +1,4 @@
+[workspace]
+changelog_update = false
+git_release_generate_notes = true
+publish_all_features = true
