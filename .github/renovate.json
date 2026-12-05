@@ -5,6 +5,7 @@
     ":semanticCommits",
     "helpers:pinGitHubActionDigests"
   ],
+  "platformCommit": "disabled",
   "enabledManagers": [
     "cargo",
     "github-actions"

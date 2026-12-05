@@ -3,7 +3,7 @@
 [![Latest Version on crates.io](https://img.shields.io/crates/v/laravel-rust-cache-query.svg?logo=rust&style=for-the-badge&label=crates.io)](https://crates.io/crates/laravel-rust-cache-query)
 [![Total Downloads](https://img.shields.io/crates/d/laravel-rust-cache-query.svg?style=for-the-badge&color=blue)](https://crates.io/crates/laravel-rust-cache-query)
 [![API Documentation](https://img.shields.io/docsrs/laravel-rust-cache-query.svg?style=for-the-badge&label=docs.rs)](https://docs.rs/laravel-rust-cache-query)
-[![CI Pending](https://img.shields.io/badge/CI-pending-lightgrey.svg?style=for-the-badge)](https://github.com/atldays/laravel-rust-cache-query/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/atldays/laravel-rust-cache-query/release.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/atldays/laravel-rust-cache-query/actions/workflows/release.yml)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE.md)
 
 Cache the results of Laravel Rust model and table queries with `cache_for()`.
