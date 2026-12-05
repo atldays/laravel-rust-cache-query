@@ -1,0 +1,152 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Check release version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check crates.io and compare Cargo.toml versions
+        id: version
+        env:
+          PREVIOUS_SHA: ${{ github.event.before }}
+          CRATE_INDEX_URL: https://index.crates.io/la/ra/laravel-rust-cache-query
+        run: |
+          crate_index="$RUNNER_TEMP/crate-index.jsonl"
+          curl --fail --silent --show-error --retry 3 --max-time 30 \
+            "$CRATE_INDEX_URL" --output "$crate_index"
+
+          python3 - "$crate_index" <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+          import tomllib
+          from pathlib import Path
+
+          def semver_key(version):
+              core, _, prerelease = version.partition("+")[0].partition("-")
+              numbers = tuple(map(int, core.split(".")))
+              identifiers = tuple(
+                  (0, int(part)) if part.isdecimal() else (1, part)
+                  for part in prerelease.split(".")
+              ) if prerelease else ()
+              return numbers, not prerelease, identifiers
+
+          def release_decision(version, published_versions):
+              if version in published_versions:
+                  return False, f"Version {version} is already published on crates.io."
+
+              previous_manifest = subprocess.check_output(
+                  ["git", "show", f'{os.environ["PREVIOUS_SHA"]}:Cargo.toml'],
+                  text=True,
+              )
+              previous_version = tomllib.loads(previous_manifest)["package"]["version"]
+              if semver_key(version) <= semver_key(previous_version):
+                  return False, f"Version did not increase ({previous_version} to {version})."
+
+              tag_ref = f"refs/tags/v{version}"
+              tag = subprocess.run(
+                  ["git", "rev-parse", "--verify", "--quiet", f"{tag_ref}^{{commit}}"],
+                  capture_output=True,
+                  text=True,
+              )
+              if tag.stdout.strip() and tag.stdout.strip() != os.environ["GITHUB_SHA"]:
+                  raise SystemExit(f"{tag_ref} points to a different commit.")
+
+              return True, f"Version {version} is ready for release checks."
+
+          package = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["package"]
+          if package["name"] != "laravel-rust-cache-query":
+              raise SystemExit("Unexpected crate name in Cargo.toml.")
+
+          index = Path(sys.argv[1]).read_text(encoding="utf-8")
+          published_versions = {json.loads(line)["vers"] for line in index.splitlines() if line}
+          if not published_versions:
+              raise SystemExit("The crates.io index response contained no versions.")
+
+          version = package["version"]
+          publish, message = release_decision(version, published_versions)
+          print(message)
+          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+              print(message, file=summary)
+          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as outputs:
+              print(f"version={version}", file=outputs)
+              print(f"publish={str(publish).lower()}", file=outputs)
+          PY
+
+  ci:
+    name: Verify release commit
+    needs: prepare
+    if: needs.prepare.outputs.publish == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publish to crates.io
+    needs: [prepare, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: crates-io-${{ needs.prepare.outputs.version }}
+      cancel-in-progress: false
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+
+      - name: Authenticate with crates.io
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked --all-features --registry crates-io
+
+  github-release:
+    name: Create GitHub Release
+    needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Create release from the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          tag="v$RELEASE_VERSION"
+          release_flags=()
+          if [[ "${RELEASE_VERSION%%+*}" == *-* ]]; then
+            release_flags+=(--prerelease)
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$tag" --generate-notes "${release_flags[@]}"
