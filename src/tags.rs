@@ -17,7 +17,9 @@ fn tag_key(options: &CacheOptions, tag: &str) -> String {
         digest.update(part);
     }
 
-    format!("{CACHE_KEY_NAMESPACE}:tag:{:x}", digest.finalize())
+    let hash = hex::encode(digest.finalize());
+
+    format!("{CACHE_KEY_NAMESPACE}:tag:{hash}")
 }
 
 pub(crate) async fn generations(
