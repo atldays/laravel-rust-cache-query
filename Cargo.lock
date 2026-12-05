@@ -1751,6 +1751,7 @@ name = "laravel-rust-cache-query"
 version = "0.1.0"
 dependencies = [
  "futures-util",
+ "hex",
  "laravel-rust",
  "laravel-rust-database",
  "serde",

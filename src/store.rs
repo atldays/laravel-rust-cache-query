@@ -67,10 +67,8 @@ impl CacheOptions {
                 return Err(laravel::Error::msg("cache lock lease must be positive"));
             }
 
-            let lock_key = format!(
-                "{CACHE_KEY_NAMESPACE}:fill:{:x}",
-                Sha256::digest(key.as_bytes())
-            );
+            let hash = hex::encode(Sha256::digest(key.as_bytes()));
+            let lock_key = format!("{CACHE_KEY_NAMESPACE}:fill:{hash}");
 
             let lock = repository.lock(&lock_key, lock_options.lease);
             let remaining = lock_options.wait.saturating_sub(started.elapsed());
@@ -147,12 +145,12 @@ impl CacheOptions {
         let data = serde_json::to_string(&components)
             .map_err(|error| laravel::Error::msg(error.to_string()))?;
 
-        let hash = Sha256::digest(data.as_bytes());
+        let hash = hex::encode(Sha256::digest(data.as_bytes()));
 
         Ok(if self.plain_key {
-            format!("{CACHE_KEY_NAMESPACE}:{hash:x}:{data}")
+            format!("{CACHE_KEY_NAMESPACE}:{hash}:{data}")
         } else {
-            format!("{CACHE_KEY_NAMESPACE}:{hash:x}")
+            format!("{CACHE_KEY_NAMESPACE}:{hash}")
         })
     }
 }
