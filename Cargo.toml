@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-cache-query"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 description = "Opt-in query result caching for Laravel Rust with tags, invalidation, and cache locks"

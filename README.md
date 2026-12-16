@@ -13,7 +13,7 @@ and coordinating concurrent misses with Laravel's cache locks.
 
 ## Installation
 
-Requires Rust 1.99 or later and Laravel Rust 0.2.0.
+Requires Rust 1.99 or later and Laravel Rust 0.3.0.
 
 ```sh
 cargo add laravel-rust-cache-query
@@ -129,7 +129,7 @@ See [Laravel Rust cache configuration](https://laravel.com/rust/docs/cache) for 
 | --- | --- |
 | `cache_for(60)` | Cache for 60 seconds. |
 | `cache_for(duration)` or `cache_for(expires_at)` | Accept a `Duration` or an absolute `SystemTime`. A zero or expired lifetime bypasses caching. |
-| `cache_forever()` | Use a long-lived TTL. Laravel Rust 0.2.0 stores require a finite lifetime, so the default is ten years and can be adjusted with `CacheOptions::forever_ttl()`. |
+| `cache_forever()` | Use a long-lived TTL. The default is ten years and can be adjusted with `CacheOptions::forever_ttl()`. |
 | `dont_cache()` | Read the database and leave any existing cache entry intact. |
 | `cache_tags()`, `append_cache_tags()` | Replace or append query tags. `cache_base_tags()` sets the base tags. |
 | `cache_prefix()`, `cache_scope()` | Separate result keys with a prefix, or isolate both result keys and tag invalidation with a scope. |
@@ -243,13 +243,13 @@ let comments = Comment::query()
 
 ## Laravel Rust Compatibility
 
-The adapter targets Laravel Rust 0.2.0. Queries in an active transaction,
+The adapter targets Laravel Rust 0.3.0. Queries in an active transaction,
 queries with a row lock or a forced writer route, and queries using a read
 replica or a standalone connection handle go directly to the database.
 Model and row types must round-trip the cached fields through Serde.
 
 Attach relationship loaders through the cached query's `with()`,
-`with_cached()`, or `with_cached_using()` methods. Laravel 0.2.0 keeps the
+`with_cached()`, or `with_cached_using()` methods. Laravel Rust keeps the
 native builder's eager loading configuration private. The adapter reads private
 execution settings through the builder's debug representation and uses an
 after-commit probe to detect transactions. Recheck these behaviors when
