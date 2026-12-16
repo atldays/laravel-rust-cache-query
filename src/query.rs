@@ -361,7 +361,7 @@ struct Pair<K, V> {
 }
 
 impl<K: Decode, V: Decode> FromRow for Pair<K, V> {
-    fn from_row(row: &db::AnyRow) -> laravel::Result<Self> {
+    fn from_row(row: &db::Row) -> laravel::Result<Self> {
         Ok(Self {
             key: row.try_get("__cache_key")?,
             value: row.try_get("__cache_value")?,

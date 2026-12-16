@@ -1,11 +1,11 @@
-use laravel::db::{self, AnyConnection, Builder, Value};
+use laravel::db::{self, Builder, Connection, Value};
 use serde::Serialize;
 
 pub(crate) const CACHE_KEY_NAMESPACE: &str = "lrcq";
 
 pub(crate) fn for_query<M, T>(
     query: &Builder<M>,
-    connection: &AnyConnection,
+    connection: &Connection,
     operation: &str,
     extra: impl Serialize,
 ) -> Option<String> {

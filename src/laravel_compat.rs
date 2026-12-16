@@ -1,16 +1,14 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use laravel::db::{self, AnyConnection, Builder};
+use laravel::db::{self, Builder, Connection};
 
-/// Compatibility checks for the pinned Laravel Rust 0.2.0 builder.
+/// Compatibility checks for the pinned Laravel Rust 0.3.0 builder.
 ///
 /// The framework exposes SQL and bindings, but hides its read routing and lock settings.
 /// Its builder's Debug representation ends with those fields even when SQLite omits the
 /// lock from the compiled SQL. If that representation changes, skip caching.
-pub(crate) async fn read_connection<M>(
-    query: &Builder<M>,
-) -> laravel::Result<Option<AnyConnection>> {
+pub(crate) async fn read_connection<M>(query: &Builder<M>) -> laravel::Result<Option<Connection>> {
     let state = format!("{query:?}");
 
     if !state.ends_with(", lock: None }, use_write_connection: false }")
