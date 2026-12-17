@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use laravel::db::{self, Builder, Connection};
 
-/// Compatibility checks for the pinned Laravel Rust 0.3.0 builder.
+/// Compatibility checks for the pinned Laravel Rust 0.4.0 builder.
 ///
 /// The framework exposes SQL and bindings, but hides its read routing and lock settings.
 /// Its builder's Debug representation ends with those fields even when SQLite omits the
