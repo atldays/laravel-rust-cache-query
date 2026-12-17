@@ -13,7 +13,7 @@ and coordinating concurrent misses with Laravel's cache locks.
 
 ## Installation
 
-Requires Rust 1.99 or later and Laravel Rust 0.3.0.
+Requires Rust 1.99 or later and Laravel Rust 0.4.0.
 
 ```sh
 cargo add laravel-rust-cache-query
@@ -243,7 +243,7 @@ let comments = Comment::query()
 
 ## Laravel Rust Compatibility
 
-The adapter targets Laravel Rust 0.3.0. Queries in an active transaction,
+The adapter targets Laravel Rust 0.4.0. Queries in an active transaction,
 queries with a row lock or a forced writer route, and queries using a read
 replica or a standalone connection handle go directly to the database.
 Model and row types must round-trip the cached fields through Serde.
@@ -254,6 +254,10 @@ native builder's eager loading configuration private. The adapter reads private
 execution settings through the builder's debug representation and uses an
 after-commit probe to detect transactions. Recheck these behaviors when
 upgrading Laravel Rust.
+
+If your PostgreSQL or SQLite database contains uppercase ULIDs, migrate the
+keys and their references to lowercase before upgrading. See the
+[Laravel Rust 0.4 upgrade guide](https://github.com/laravel/rust-framework/blob/4271251a0a4839c8698088f9e2f2137289a86450/docs/upgrade.md#v0-4-0).
 
 ## License
 
