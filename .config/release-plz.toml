@@ -2,3 +2,6 @@
 changelog_update = false
 git_release_generate_notes = true
 publish_all_features = true
+dependencies_update = false
+release_always = false
+release_commits = '^(feat|fix|perf|refactor|revert)(\([^)]*\))?!?:|^[a-z]+(\([^)]*\))?!:|^chore: update Cargo.toml dependencies$'

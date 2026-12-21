@@ -19,6 +19,26 @@
       "matchManagers": [
         "cargo"
       ],
+      "matchDepTypes": [
+        "dependencies",
+        "build-dependencies",
+        "workspace.dependencies"
+      ],
+      "semanticCommitType": "fix"
+    },
+    {
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchJsonata": [
+        "isLockfileUpdate = true or updateType = 'lockFileMaintenance'"
+      ],
+      "semanticCommitType": "chore"
+    },
+    {
+      "matchManagers": [
+        "cargo"
+      ],
       "matchFileNames": [
         "Cargo.toml"
       ],
@@ -43,7 +63,6 @@
       "matchUpdateTypes": [
         "patch"
       ],
-      "bumpVersion": "patch",
       "groupName": "Laravel Rust patches",
       "automerge": true
     }
