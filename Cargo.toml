@@ -35,7 +35,7 @@ sha2 = "0.11"
 hex = "0.4"
 
 [dev-dependencies]
-tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "sync", "time"] }
 
 [[example]]
 name = "post_query"
