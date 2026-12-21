@@ -5,3 +5,5 @@ publish_all_features = true
 dependencies_update = false
 release_always = false
 release_commits = '^(feat|fix|perf|refactor|revert)(\([^)]*\))?!?:|^[a-z]+(\([^)]*\))?!:|^chore: update Cargo.toml dependencies$'
+pr_draft = true
+pr_branch_prefix = "codex/release-pr-smoke-generated-20261221-"
