@@ -13,7 +13,7 @@ and coordinating concurrent misses with Laravel's cache locks.
 
 ## Installation
 
-Requires Rust 1.99 or later and Laravel Rust 0.4.0.
+Requires Rust 1.99 or later and Laravel Rust 0.5.0.
 
 ```sh
 cargo add laravel-rust-cache-query
