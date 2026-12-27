@@ -13,7 +13,7 @@ and coordinating concurrent misses with Laravel's cache locks.
 
 ## Installation
 
-Requires Rust 1.99 or later and Laravel Rust 0.6.0.
+Requires Rust 1.99 or later and Laravel Rust 0.7.0.
 
 ```sh
 cargo add laravel-rust-cache-query
@@ -255,7 +255,10 @@ execution settings through the builder's debug representation and uses an
 after-commit probe to detect transactions. Recheck these behaviors when
 upgrading Laravel Rust.
 
-Laravel Rust 0.6 changes some inferred table names. If your model uses the
+See the [Laravel Rust 0.7 upgrade guide](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md#v0-7-0)
+for framework changes.
+
+Laravel Rust 0.6 changed some inferred table names. If your model uses the
 existing `feedbacks` table, declare `#[model(table = "feedbacks")]` on
 `Feedback` to keep that mapping. See the
 [Laravel Rust 0.6 upgrade guide](https://github.com/laravel/rust-framework/blob/v0.6.0/docs/upgrade.md#v0-6-0).
